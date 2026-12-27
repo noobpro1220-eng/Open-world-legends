@@ -40,6 +40,13 @@ function tree(x,z){box(world,x,1,z,.5,2,.5,0x68513a);let o=new T.Mesh(new T.Icos
 for(let x=-460;x<=460;x+=12){tree(x,452);if(Math.abs(x%160)>25)tree(x,-462)}
 // coastal promenade and pier
 box(world,0,.12,470,110,.2,16,0xa99982);box(world,0,.13,505,12,.24,70,0x947c60);
+// Batch static boxes into instanced meshes to reduce draw calls on phones.
+const batches=new Map();
+for(const o of [...world.children]){if(o.isMesh&&o.geometry===boxGeo){let a=batches.get(o.material)||[];a.push(o);batches.set(o.material,a)}}
+for(const [material,objects] of batches){const inst=new T.InstancedMesh(boxGeo,material,objects.length);objects.forEach((o,i)=>{o.updateMatrix();inst.setMatrixAt(i,o.matrix);world.remove(o)});inst.instanceMatrix.needsUpdate=true;world.add(inst)}
+// Campus sign: original in-world lettering.
+const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;const sc=signCanvas.getContext('2d');sc.fillStyle='#183448';sc.fillRect(0,0,512,128);sc.fillStyle='#f1d28b';sc.font='bold 40px sans-serif';sc.textAlign='center';sc.fillText('COASTAL ACADEMY',256,80);
+const sign=new T.Mesh(new T.PlaneGeometry(15,3.75),new T.MeshBasicMaterial({map:new T.CanvasTexture(signCanvas),side:T.DoubleSide}));sign.position.set(0,2, -7.45);world.add(sign);
 const player=new T.Group();scene.add(player);box(player,0,1.1,0,.65,1,.38,0x28445d);box(player,0,1.85,0,.4,.42,.4,0xb7896b);for(let x of [-.2,.2])box(player,x,.45,0,.25,.8,.3,0x29303a);
 player.position.set(15,0,80);
 function car(x,z,c,type){let g=new T.Group();world.add(g);let len=type===1?5.2:4.3,ht=type===2?1.5:1.1;box(g,0,.65,0,2,.65,len,c,.3,.45);box(g,0,1.25,0,1.7,ht,2.1,glass,.2,.5);box(g,0,1.25+ht/2,0,1.8,.14,2.2,c,.3,.4);
