@@ -74,9 +74,26 @@ const beacon=new T.Mesh(new T.TorusGeometry(2,.16,8,32),new T.MeshBasicMaterial(
 let explored=false;
 function updateObjective(o){if(!explored&&Math.hypot(o.position.x,o.position.z-458)<5){explored=true;$('#objective').textContent='COAST DISCOVERED · Free roam';}else if(!explored){let d=Math.round(Math.hypot(o.position.x,o.position.z-458));$('#objective').textContent='Explore the coast · '+d+' m';}}
 let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.05);last=now;
-if(!paused){elapsed+=dt;let f=!!(keys.w||keys.arrowup),b=!!(keys.s||keys.arrowdown),l=!!(keys.a||keys.arrowleft),r=!!(keys.d||keys.arrowright);
+if(!paused){elapsed+=dt;updateCityLife(dt);let f=!!(keys.w||keys.arrowup),b=!!(keys.s||keys.arrowdown),l=!!(keys.a||keys.arrowleft),r=!!(keys.d||keys.arrowright);
 if(active){let v=active.userData.speed;v+=((f?1:0)-(b?1:0))*dt*13;v*=Math.pow(keys[' ']?.85:.99,dt*60);v=Math.max(-8,Math.min(24,v));active.rotation.y+=((l?1:0)-(r?1:0))*dt*.9*Math.sign(v||1);let a=active.rotation.y;let ox=active.position.x,oz=active.position.z;move(active,-Math.sin(a)*v*dt,-Math.cos(a)*v*dt,1.2);if(ox===active.position.x&&oz===active.position.z&&Math.abs(v)>1)v=0;active.userData.speed=v;
 }else{let x=(r?1:0)-(l?1:0),z=(b?1:0)-(f?1:0),n=Math.hypot(x,z);if(n){let speed=keys.shift?8:4.5;move(player,x/n*speed*dt,z/n*speed*dt,.4);player.rotation.y=Math.atan2(-x,-z)}}
 let o=active||player,a=o.rotation.y;let target=new T.Vector3(o.position.x,1.5,o.position.z);let dest=target.clone().add(new T.Vector3(Math.sin(a)*10,6,Math.cos(a)*10));camera.position.lerp(dest,1-Math.exp(-5*dt));camera.lookAt(target);sky.position.copy(camera.position);$('#speed').textContent=active?Math.round(Math.abs(active.userData.speed)*3.6)+' km/h':'ON FOOT';let mins=480+Math.floor(elapsed/3);$('#clock').textContent=String(Math.floor(mins/60)%24).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');minimap(o);updateObjective(o)}
 renderer.render(scene,camera)}
 camera.position.set(25,8,90);camera.lookAt(15,1,80);sky.position.copy(camera.position);requestAnimationFrame(loop);
+
+// City life: lightweight pedestrians and traffic, kept separate from static scenery.
+const citizens=[], traffic=[];
+const limbGeo=new T.BoxGeometry(1,1,1);
+function pedestrian(x,z,i){
+ const g=new T.Group(), shirt=[0x487894,0x9b694e,0x627b60,0x8a5362][i%4];
+ box(g,0,1.1,0,.48,.65,.3,shirt);box(g,0,1.57,0,.32,.34,.32,0xb48665);
+ box(g,0,1.76,0,.34,.1,.34,0x302822);
+ for(const s of [-1,1]){box(g,s*.14,.48,0,.18,.62,.23,0x303b49);box(g,s*.34,1.08,0,.14,.55,.18,shirt);}
+ g.position.set(x,0,z);scene.add(g);return {g,x,z,phase:i*.7};
+}
+for(let i=0;i<32;i++){let x=-380+(i%16)*48,z= i<16?450:-450;if(!blocked(x,z,.5))citizens.push(pedestrian(x,z,i));}
+for(let i=0;i<8;i++){let x=roads[i%roads.length]+(i%2?3:-3),z=-380+i*90;let g=car(x,z,[0x637b90,0xa65d42,0xd1c6ae,0x536c62][i%4],i%3);g.rotation.y=i%2?0:Math.PI;traffic.push({g,x,z,dir:i%2?-1:1,speed:5+i%3});}
+function updateCityLife(dt){
+ for(const p of citizens){let t=elapsed*.65+p.phase;let nx=p.x+Math.sin(t)*2,nz=p.z+Math.cos(t)*1.5;if(!blocked(nx,nz,.4)){p.g.position.set(nx,0,nz);p.g.rotation.y=Math.atan2(-Math.cos(t)*2,Math.sin(t)*1.5);}}
+ for(const v of traffic){if(v.g===active)continue;let nz=v.g.position.z+v.dir*v.speed*dt;if(nz>430)nz=-430;if(nz< -430)nz=430;if(!blocked(v.x,nz,1.3)&&Math.hypot(v.g.position.x-(active||player).position.x,nz-(active||player).position.z)>4){v.g.position.z=nz;}}
+}
