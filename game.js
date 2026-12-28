@@ -76,8 +76,8 @@ function message(t){$('#msg').textContent=t}
 function menu(show){paused=show;$('#menu').style.display=show?'flex':'none';$('#hud').hidden=show;keys={};}
 function enter(){if(paused)return;if(active){let x=active.position.x+3,z=active.position.z;if(!blocked(x,z,.4)){player.position.set(x,0,z);player.visible=true;active.userData.speed=0;active=null}return}
 let c=cars.reduce((a,b)=>a.position.distanceTo(player.position)<b.position.distanceTo(player.position)?a:b);if(c.position.distanceTo(player.position)<7){active=c;player.visible=false}}
-function save(){let o=active||player;try{localStorage.setItem('owl-save',JSON.stringify({x:o.position.x,z:o.position.z,angle:o.rotation.y}));message('Position saved')}catch{message('Save unavailable')}}
-function load(){try{let s=JSON.parse(localStorage.getItem('owl-save'));if(!s||!Number.isFinite(s.x)||!Number.isFinite(s.z)||blocked(s.x,s.z,.5)){message('No valid save found');return}active=null;player.visible=true;player.position.set(s.x,0,s.z);player.rotation.y=s.angle||0;menu(false)}catch{message('No valid save found')}}
+function save(){let o=active||player;try{localStorage.setItem('owl-save',JSON.stringify({x:o.position.x,z:o.position.z,angle:o.rotation.y,vehicle:active?cars.indexOf(active):-1,explored}));message('Position saved')}catch{message('Save unavailable')}}
+function load(){try{let s=JSON.parse(localStorage.getItem('owl-save'));if(!s||!Number.isFinite(s.x)||!Number.isFinite(s.z)||blocked(s.x,s.z,.5)){message('No valid save found');return}active=null;player.visible=true;player.position.set(s.x,0,s.z);player.rotation.y=Number.isFinite(s.angle)?s.angle:0;explored=!!s.explored;if(Number.isInteger(s.vehicle)&&s.vehicle>=0&&s.vehicle<cars.length){active=cars[s.vehicle];active.position.set(s.x,0,s.z);active.rotation.y=player.rotation.y;active.userData.speed=0;player.visible=false;}menu(false)}catch{message('No valid save found')}}
 $('#play').onclick=()=>menu(false);$('#load').onclick=load;$('#save').onclick=save;$('#pause').onclick=()=>menu(true);$('#enter').onclick=enter;
 $('#quality').onclick=()=>{quality=(quality+1)%3;renderer.setPixelRatio(quality===0?1:quality===1?Math.min(devicePixelRatio,1.4):Math.min(devicePixelRatio,2));$('#quality').textContent='Graphics: '+['Low','Balanced','High'][quality]};
 addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;if(k==='escape'){menu(!paused);return}if(k==='e'){enter();return}keys[k]=true});
@@ -117,4 +117,9 @@ for(let i=0;i<8;i++){let x=roads[i%roads.length]+(i%2?3:-3),z=-380+i*90;let g=ca
 function updateCityLife(dt){
  for(const p of citizens){let t=elapsed*.65+p.phase;let nx=p.x+Math.sin(t)*2,nz=p.z+Math.cos(t)*1.5;if(!blocked(nx,nz,.4)){p.g.position.set(nx,0,nz);p.g.rotation.y=Math.atan2(-Math.cos(t)*2,Math.sin(t)*1.5);}}
  for(const v of traffic){if(v.g===active)continue;let nz=v.g.position.z+v.dir*v.speed*dt;if(nz>430)nz=-430;if(nz< -430)nz=430;if(!blocked(v.x,nz,1.3)&&Math.hypot(v.g.position.x-(active||player).position.x,nz-(active||player).position.z)>4){v.g.position.z=nz;}}
+}
+
+// Offline cache is available after the first successful online visit.
+if('serviceWorker' in navigator && location.protocol==='https:'){
+ navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>console.info('Offline cache ready')).catch(e=>console.warn('Offline cache unavailable',e));
 }
