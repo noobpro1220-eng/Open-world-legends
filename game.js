@@ -24,8 +24,23 @@ const road=(x,z,w,d)=>box(world,x,.025,z,w,.06,d,asphalt);
 const roads=[-400,-240,-80,80,240,400];
 for(const p of roads){road(p,0,18,940);road(0,p,940,18);
 for(let t=-450;t<460;t+=16){box(world,p,.065,t,.18,.015,6,0xd4c79c);box(world,t,.068,p,6,.015,.18,0xd4c79c)}}
+// Architectural details are batched with the rest of the city geometry.
+function facade(x,z,w,d,h,c){
+ const front=z+d/2+.08;
+ box(world,x,1.35,front,w*.18,2.6,.14,0x263b48,.35,.3);
+ box(world,x,2.8,front+.3,w*.24,.18,.8,0x777b7c);
+ for(let a=-w/2+2;a<w/2-1;a+=4){
+  box(world,x+a,h/2,front,.18,h,.14,c);
+  box(world,x+a,h/2,z-d/2-.06,.18,h,.12,c);
+ }
+ for(let y=3;y<h-1;y+=3.4){
+  box(world,x,y,z-d/2-.06,w*.84,1.2,.1,glass,.3,.35);
+  box(world,x-w/2-.06,y,z,.1,1.2,d*.82,glass,.3,.35);
+ }
+ box(world,x+w*.22,h+.7,z,w*.22,1.2,d*.25,0x737b7e);
+}
 const colors=[0xb4a38f,0x88969c,0xc5b6a0,0x657c89,0x9b8275,0x8d9992];
-function building(x,z,w,d,h,c){box(world,x,h/2,z,w,h,d,c);solid(x,z,w,d);box(world,x,h+.2,z,w+.8,.4,d+.8,0x59616a);
+function building(x,z,w,d,h,c){box(world,x,h/2,z,w,h,d,c);solid(x,z,w,d);facade(x,z,w,d,h,c);box(world,x,h+.2,z,w+.8,.4,d+.8,0x59616a);
 for(let y=3;y<h-1;y+=3.4){box(world,x,y,z+d/2+.04,w*.86,1.25,.09,glass,.3,.35);box(world,x+w/2+.04,y,z,.09,1.25,d*.82,glass,.3,.35)}
 }
 for(let x=-320;x<=320;x+=160)for(let z=-320;z<=320;z+=160){
@@ -91,7 +106,13 @@ function pedestrian(x,z,i){
  for(const s of [-1,1]){box(g,s*.14,.48,0,.18,.62,.23,0x303b49);box(g,s*.34,1.08,0,.14,.55,.18,shirt);}
  g.position.set(x,0,z);scene.add(g);return {g,x,z,phase:i*.7};
 }
-for(let i=0;i<32;i++){let x=-380+(i%16)*48,z= i<16?450:-450;if(!blocked(x,z,.5))citizens.push(pedestrian(x,z,i));}
+for(let i=0;i<32;i++){
+ // Place pedestrians on sidewalks near the starting district and along the coast.
+ let x,z;
+ if(i<16){x= -62+(i%8)*17;z= i<8?69:91;}
+ else{x=-380+(i-16)*48;z=450;}
+ if(!blocked(x,z,.5))citizens.push(pedestrian(x,z,i));
+}
 for(let i=0;i<8;i++){let x=roads[i%roads.length]+(i%2?3:-3),z=-380+i*90;let g=car(x,z,[0x637b90,0xa65d42,0xd1c6ae,0x536c62][i%4],i%3);g.rotation.y=i%2?0:Math.PI;traffic.push({g,x,z,dir:i%2?-1:1,speed:5+i%3});}
 function updateCityLife(dt){
  for(const p of citizens){let t=elapsed*.65+p.phase;let nx=p.x+Math.sin(t)*2,nz=p.z+Math.cos(t)*1.5;if(!blocked(nx,nz,.4)){p.g.position.set(nx,0,nz);p.g.rotation.y=Math.atan2(-Math.cos(t)*2,Math.sin(t)*1.5);}}
