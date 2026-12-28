@@ -65,6 +65,19 @@ const sign=new T.Mesh(new T.PlaneGeometry(15,3.75),new T.MeshBasicMaterial({map:
 const player=new T.Group();scene.add(player);box(player,0,1.1,0,.65,1,.38,0x28445d);box(player,0,1.85,0,.4,.42,.4,0xb7896b);for(let x of [-.2,.2])box(player,x,.45,0,.25,.8,.3,0x29303a);
 player.position.set(15,0,80);
 function car(x,z,c,type){let g=new T.Group();world.add(g);let len=type===1?5.2:4.3,ht=type===2?1.5:1.1;box(g,0,.65,0,2,.65,len,c,.3,.45);box(g,0,1.25,0,1.7,ht,2.1,glass,.2,.5);box(g,0,1.25+ht/2,0,1.8,.14,2.2,c,.3,.4);
+ // Bumpers, grille, mirrors and wheel hubs.
+ for(const end of [-1,1]){
+  box(g,0,.42,end*(len/2+.04),1.85,.17,.14,0x30383e,.45,.5);
+  box(g,0,.68,end*(len/2+.06),.7,.18,.08,0x252d32,.4,.5);
+ }
+ for(const side of [-1,1]){
+  box(g,side*1.02,1.25,-.75,.3,.17,.35,c,.3,.4);
+  box(g,side*.86,1.32,0,.06,.1,2.1,c,.3,.4);
+  for(const end of [-1,1]){
+   const hub=new T.Mesh(new T.CylinderGeometry(.2,.2,.25,12),mat(0x9da5a8,.3,.7));
+   hub.rotation.z=Math.PI/2;hub.position.set(side*1.02,.4,end*len*.31);g.add(hub);
+  }
+ }
 for(let a of [-1,1])for(let b of [-1,1]){let wheel=new T.Mesh(new T.CylinderGeometry(.38,.38,.24,12),mat(0x171a1e));wheel.rotation.z=Math.PI/2;wheel.position.set(a,.4,b*len*.31);g.add(wheel)}
 for(let a of [-.65,.65]){box(g,a,.75,-len/2,.4,.22,.1,0xffe7b3);box(g,a,.75,len/2,.4,.2,.1,0xb52d29)}
 g.position.set(x,0,z);g.userData.speed=0;return g}
