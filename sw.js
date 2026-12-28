@@ -1,4 +1,4 @@
-const CACHE='owl-v03-1';
+const CACHE='owl-v05-1';
 const THREE='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const ROOT=new URL('./',self.location.href);
 const files=['./','index.html','style.css','game.js'].map(p=>new URL(p,ROOT).href);
